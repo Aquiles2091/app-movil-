@@ -1,0 +1,21 @@
+# Blueprint Render: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: albaran-paquetes-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: albaran-db
+          property: connectionString
+      - key: API_KEY
+        generateValue: true
+
+databases:
+  - name: albaran-db
+    plan: free
+    databaseName: albaran_db
+    user: albaran_user
