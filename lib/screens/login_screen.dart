@@ -96,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _usuarioController,
                       decoration: const InputDecoration(
                         labelText: 'Número de mensajero / usuario',
-                        hintText: 'Ej. MSG001',
+                        hintText: 'Número de usuario',
                         prefixIcon: Icon(Icons.badge_outlined),
                         border: OutlineInputBorder(),
                       ),
@@ -140,33 +140,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Text('Iniciar sesión'),
-                    ),
-                    const SizedBox(height: 24),
-                    Card(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Usuarios de prueba',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelLarge
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Mensajero: MSG001 / 1234\n'
-                              'Administrador: ADM001 / admin',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                   ],
                 ),

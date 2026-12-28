@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/albaran.dart';
 import '../models/usuario.dart';
 import '../repositories/albaran_repository.dart';
+import '../services/permisos_app.dart';
 import '../widgets/pad_firma.dart';
 import '../widgets/vista_firma.dart';
 import 'lista_albaranes_screen.dart';
@@ -128,6 +129,13 @@ class _DetalleAlbaranScreenState extends State<DetalleAlbaranScreen> {
   }
 
   Future<XFile?> _elegirImagen() async {
+    final camara = await PermisosApp.asegurarCamara();
+    if (!camara) {
+      if (mounted) {
+        _mostrarAviso('Permite el acceso a la cámara para hacer la foto.');
+      }
+      return null;
+    }
     try {
       return await _picker.pickImage(
         source: ImageSource.camera,
@@ -321,7 +329,6 @@ class _DetalleAlbaranScreenState extends State<DetalleAlbaranScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fecha = DateFormat('dd/MM/yyyy HH:mm').format(_albaran.fechaCreacion);
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -412,12 +419,9 @@ class _DetalleAlbaranScreenState extends State<DetalleAlbaranScreen> {
                         if (_albaran.fechaEntrega != null ||
                             _albaran.estado == 'entregado')
                           Text('Entrega: ${_fechaHora(_albaran.fechaEntrega)}'),
-                        Text('Creación: $fecha'),
                         Text('Visitas realizadas: ${_albaran.numeroVisitas}'),
                         if (_albaran.mensajeroAsignadoEtiqueta != null)
                           Text('Asignado a: ${_albaran.mensajeroAsignadoEtiqueta}'),
-                        if (_albaran.registradoPorEtiqueta != null)
-                          Text(_albaran.registradoPorEtiqueta!),
                       ],
                     ),
                   ),

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Albaran Paquetes</string>
+	<string>Pulidos Go</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -74,6 +74,10 @@
 	<array>
 		<string>location</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>El micrófono se usa si el teléfono lo pide al abrir la cámara.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Los contactos se usan para localizar el teléfono del destinatario.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>La cámara se usa para escanear el albarán y fotografiar el portal, la dirección y el documento de identidad.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

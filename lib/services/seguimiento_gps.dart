@@ -107,7 +107,7 @@ class SeguimientoGps extends ChangeNotifier {
         distanceFilter: 50,
         intervalDuration: const Duration(seconds: 15),
         foregroundNotificationConfig: const ForegroundNotificationConfig(
-          notificationTitle: 'Pulido Express',
+          notificationTitle: 'Pulidos Go',
           notificationText: 'Seguimiento de reparto activo',
           notificationChannelName: 'Seguimiento GPS',
           enableWakeLock: true,

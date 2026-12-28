@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../repositories/albaran_repository.dart';
 import '../services/auth_service.dart';
+import '../services/permisos_app.dart';
 import '../services/seguimiento_gps.dart';
 import 'detalle_albaran_screen.dart';
 import 'escaner_codigo_screen.dart';
@@ -237,10 +238,7 @@ class HomeScreen extends StatelessWidget {
                 subtitle: Text(usuario.etiquetaDetalle),
               ),
             ),
-            if (!usuario.esAdministrador) ...[
-              const SizedBox(height: 12),
-              const _AvisoSeguimiento(),
-            ],
+            if (!usuario.esAdministrador) const _ArranqueSeguimiento(),
             const SizedBox(height: 20),
             Text(
               usuario.esAdministrador ? 'Oficina en ruta' : 'Tus entregas de hoy',
@@ -329,47 +327,25 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _AvisoSeguimiento extends StatefulWidget {
-  const _AvisoSeguimiento();
+class _ArranqueSeguimiento extends StatefulWidget {
+  const _ArranqueSeguimiento();
 
   @override
-  State<_AvisoSeguimiento> createState() => _AvisoSeguimientoState();
+  State<_ArranqueSeguimiento> createState() => _ArranqueSeguimientoState();
 }
 
-class _AvisoSeguimientoState extends State<_AvisoSeguimiento> {
-  final _gps = SeguimientoGps.instancia;
-
+class _ArranqueSeguimientoState extends State<_ArranqueSeguimiento> {
   @override
   void initState() {
     super.initState();
-    _gps.addListener(_refrescar);
-    _gps.iniciar();
+    _arrancar();
+  }
+
+  Future<void> _arrancar() async {
+    await PermisosApp.pedirAlEntrar();
+    await SeguimientoGps.instancia.iniciar();
   }
 
   @override
-  void dispose() {
-    _gps.removeListener(_refrescar);
-    super.dispose();
-  }
-
-  void _refrescar() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _gps.activo
-        ? const Color(0xFF2E7D32)
-        : Theme.of(context).colorScheme.primary;
-    return Card(
-      child: ListTile(
-        leading: Icon(
-          _gps.activo ? Icons.gps_fixed : Icons.gps_not_fixed,
-          color: color,
-        ),
-        title: Text(_gps.activo ? 'Seguimiento GPS activo' : 'Seguimiento GPS'),
-        subtitle: Text(_gps.mensaje),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

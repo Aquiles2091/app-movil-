@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../services/aviso_sonoro.dart';
+import '../services/permisos_app.dart';
 
 /// Pantalla de cámara para leer códigos de barras o QR.
 class EscanerCodigoScreen extends StatefulWidget {
@@ -15,10 +16,48 @@ class EscanerCodigoScreen extends StatefulWidget {
 
 class _EscanerCodigoScreenState extends State<EscanerCodigoScreen> {
   final _controller = MobileScannerController(
+    autoStart: false,
     detectionSpeed: DetectionSpeed.normal,
     facing: CameraFacing.back,
   );
   bool _yaDetectado = false;
+  bool _preparando = true;
+  String? _errorCamara;
+
+  @override
+  void initState() {
+    super.initState();
+    _abrirCamara();
+  }
+
+  Future<void> _abrirCamara() async {
+    setState(() {
+      _preparando = true;
+      _errorCamara = null;
+    });
+    final permitida = await PermisosApp.asegurarCamara();
+    if (!mounted) return;
+    if (!permitida) {
+      setState(() {
+        _preparando = false;
+        _errorCamara =
+            'Permite el acceso a la cámara para escanear el albarán.';
+      });
+      return;
+    }
+    try {
+      await _controller.start();
+      if (!mounted) return;
+      setState(() => _preparando = false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _preparando = false;
+        _errorCamara =
+            'No se pudo abrir la cámara. Revisa el permiso o introduce el número de albarán.';
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -72,41 +111,28 @@ class _EscanerCodigoScreenState extends State<EscanerCodigoScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-            errorBuilder: (context, error, child) {
-              return ColoredBox(
-                color: Colors.black,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.no_photography_outlined,
-                          color: Colors.white,
-                          size: 48,
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'No se pudo abrir la cámara. Permite el acceso en el teléfono o vuelve atrás e introduce el número de albarán.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white),
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Volver'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
+          if (_errorCamara == null)
+            MobileScanner(
+              controller: _controller,
+              onDetect: _onDetect,
+              errorBuilder: (context, error, child) {
+                return _AvisoCamara(
+                  mensaje:
+                      'No se pudo abrir la cámara. Permite el acceso en el teléfono o vuelve atrás e introduce el número de albarán.',
+                  onReintentar: _abrirCamara,
+                );
+              },
+            )
+          else
+            _AvisoCamara(
+              mensaje: _errorCamara!,
+              onReintentar: _abrirCamara,
+            ),
+          if (_preparando)
+            const ColoredBox(
+              color: Colors.black,
+              child: Center(child: CircularProgressIndicator()),
+            ),
           Align(
             alignment: Alignment.bottomCenter,
             child: Container(
@@ -121,6 +147,53 @@ class _EscanerCodigoScreenState extends State<EscanerCodigoScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AvisoCamara extends StatelessWidget {
+  const _AvisoCamara({
+    required this.mensaje,
+    required this.onReintentar,
+  });
+
+  final String mensaje;
+  final VoidCallback onReintentar;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.no_photography_outlined,
+                color: Colors.white,
+                size: 48,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                mensaje,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: onReintentar,
+                child: const Text('Permitir cámara'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Volver'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
