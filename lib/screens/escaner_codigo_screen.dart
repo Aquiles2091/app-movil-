@@ -15,11 +15,7 @@ class EscanerCodigoScreen extends StatefulWidget {
 }
 
 class _EscanerCodigoScreenState extends State<EscanerCodigoScreen> {
-  final _controller = MobileScannerController(
-    autoStart: false,
-    detectionSpeed: DetectionSpeed.normal,
-    facing: CameraFacing.back,
-  );
+  MobileScannerController? _controller;
   bool _yaDetectado = false;
   bool _preparando = true;
   String? _errorCamara;
@@ -27,14 +23,18 @@ class _EscanerCodigoScreenState extends State<EscanerCodigoScreen> {
   @override
   void initState() {
     super.initState();
-    _abrirCamara();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _abrirCamara());
   }
 
   Future<void> _abrirCamara() async {
+    final anterior = _controller;
     setState(() {
       _preparando = true;
       _errorCamara = null;
+      _controller = null;
     });
+    await anterior?.dispose();
+
     final permitida = await PermisosApp.asegurarCamara();
     if (!mounted) return;
     if (!permitida) {
@@ -45,23 +45,24 @@ class _EscanerCodigoScreenState extends State<EscanerCodigoScreen> {
       });
       return;
     }
-    try {
-      await _controller.start();
-      if (!mounted) return;
-      setState(() => _preparando = false);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _preparando = false;
-        _errorCamara =
-            'No se pudo abrir la cámara. Revisa el permiso o introduce el número de albarán.';
-      });
-    }
+
+    // Espera a que se cierre el diálogo del sistema antes de abrir la cámara.
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
+
+    final controller = MobileScannerController(
+      detectionSpeed: DetectionSpeed.normal,
+      facing: CameraFacing.back,
+    );
+    setState(() {
+      _controller = controller;
+      _preparando = false;
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -78,52 +79,64 @@ class _EscanerCodigoScreenState extends State<EscanerCodigoScreen> {
     }
   }
 
+  String _mensajeError(MobileScannerException error) {
+    final detalle = error.errorDetails?.message;
+    if (error.errorCode == MobileScannerErrorCode.permissionDenied) {
+      return 'Permite el acceso a la cámara para escanear el albarán.';
+    }
+    if (detalle != null && detalle.isNotEmpty) {
+      return 'No se pudo abrir la cámara. $detalle';
+    }
+    return 'No se pudo abrir la cámara. Vuelve a intentarlo o introduce el número de albarán.';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final controller = _controller;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.titulo),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         actions: [
-          IconButton(
-            icon: ValueListenableBuilder(
-              valueListenable: _controller,
-              builder: (context, state, child) {
-                switch (state.torchState) {
-                  case TorchState.off:
-                    return const Icon(Icons.flash_off);
-                  case TorchState.on:
-                    return const Icon(Icons.flash_on);
-                  default:
-                    return const Icon(Icons.flash_off);
-                }
-              },
+          if (controller != null) ...[
+            IconButton(
+              icon: ValueListenableBuilder(
+                valueListenable: controller,
+                builder: (context, state, child) {
+                  switch (state.torchState) {
+                    case TorchState.on:
+                      return const Icon(Icons.flash_on);
+                    case TorchState.off:
+                    default:
+                      return const Icon(Icons.flash_off);
+                  }
+                },
+              ),
+              onPressed: () => controller.toggleTorch(),
             ),
-            onPressed: () => _controller.toggleTorch(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.cameraswitch),
-            onPressed: () => _controller.switchCamera(),
-          ),
+            IconButton(
+              icon: const Icon(Icons.cameraswitch),
+              onPressed: () => controller.switchCamera(),
+            ),
+          ],
         ],
       ),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (_errorCamara == null)
+          if (controller != null && _errorCamara == null)
             MobileScanner(
-              controller: _controller,
+              controller: controller,
               onDetect: _onDetect,
               errorBuilder: (context, error, child) {
                 return _AvisoCamara(
-                  mensaje:
-                      'No se pudo abrir la cámara. Permite el acceso en el teléfono o vuelve atrás e introduce el número de albarán.',
+                  mensaje: _mensajeError(error),
                   onReintentar: _abrirCamara,
                 );
               },
             )
-          else
+          else if (_errorCamara != null)
             _AvisoCamara(
               mensaje: _errorCamara!,
               onReintentar: _abrirCamara,
