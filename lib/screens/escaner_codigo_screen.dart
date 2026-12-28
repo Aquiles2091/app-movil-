@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../services/aviso_sonoro.dart';
+
 /// Pantalla de cámara para leer códigos de barras o QR.
 class EscanerCodigoScreen extends StatefulWidget {
   const EscanerCodigoScreen({super.key, this.titulo = 'Escanear código'});
@@ -24,13 +26,14 @@ class _EscanerCodigoScreenState extends State<EscanerCodigoScreen> {
     super.dispose();
   }
 
-  void _onDetect(BarcodeCapture capture) {
+  Future<void> _onDetect(BarcodeCapture capture) async {
     if (_yaDetectado) return;
     for (final codigo in capture.barcodes) {
       final valor = codigo.rawValue?.trim();
       if (valor != null && valor.isNotEmpty) {
         _yaDetectado = true;
-        Navigator.pop(context, valor);
+        await AvisoSonoro.beep();
+        if (mounted) Navigator.pop(context, valor);
         return;
       }
     }
@@ -72,6 +75,37 @@ class _EscanerCodigoScreenState extends State<EscanerCodigoScreen> {
           MobileScanner(
             controller: _controller,
             onDetect: _onDetect,
+            errorBuilder: (context, error, child) {
+              return ColoredBox(
+                color: Colors.black,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.no_photography_outlined,
+                          color: Colors.white,
+                          size: 48,
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'No se pudo abrir la cámara. Permite el acceso en el teléfono o vuelve atrás e introduce el número de albarán.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Volver'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
           Align(
             alignment: Alignment.bottomCenter,

@@ -13,6 +13,7 @@ class UsuarioRepository {
         'numero_mensajero': numeroMensajero.trim(),
         'password': password,
       });
+      ApiClient.token = data['token'] as String?;
       return Usuario.fromMap(data);
     } on ApiException catch (e) {
       if (e.statusCode == 401) return null;

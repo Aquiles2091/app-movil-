@@ -1,129 +1,110 @@
-# Albarán Paquetes (Flutter)
+# Albarán Paquetes
 
-App móvil para **recepción y entrega de paquetes** con albarán electrónico. Los datos se guardan en **PostgreSQL en Render** vía API REST, compartida con la **app de facturación** (cobro por cliente).
+Sistema de entregas con **app de oficina** y **app móvil** conectadas a la misma API y base de datos PostgreSQL.
 
-Guía de despliegue del servidor: [docs/RENDER_DEPLOY.md](docs/RENDER_DEPLOY.md)
+La oficina da de alta las entregas (a mano o con Excel). Cada registro genera un número de albarán único (`ALB-00000001`, …) que se imprime en impresora térmica y se pega al paquete. Un administrador asigna el servicio a un mensajero. El mensajero entra en la app móvil y ve solo los servicios que tiene asignados: escanea el código, consulta los datos y sube evidencias de la visita.
 
-## Funcionalidades (v1)
+## Qué hace cada parte
 
-| Campo | Descripción |
-|-------|-------------|
-| Número de albarán | Secuencial automático (`ALB-00000001`, …) |
-| Número de cliente | Texto libre |
-| Número de referencia | Texto libre |
-| Número de bultos | Entero ≥ 1 |
-| Tipo de operación | Recepción / Entrega |
-| Tipo de servicio | Express 12 h, Normal 24 h, Estándar sin tiempo |
-| Tipo de paquete | Local, Nacional, Internacional |
+| Pieza | Uso |
+|-------|-----|
+| Oficina (navegador) | Alta manual, carga Excel, alta de mensajeros, asignación de servicios, incidencias, visitas, evidencias e impresión de etiqueta |
+| App móvil Flutter | El mensajero ve sus servicios asignados, escanea el albarán, consulta datos y sube fotos, firma y documento |
+| API Node + PostgreSQL | Numeración única, persistencia compartida y endpoints de facturación |
+
+## Campos de cada entrega
+
+**Remitente:** nombre, dirección, código postal, localidad, ciudad, teléfono y correo.
+
+**Destinatario:** nombre, dirección, código postal, localidad, ciudad, teléfono, correo, incidencia y número de visitas realizadas.
+
+Al escribir un código postal español de 5 cifras, la oficina completa localidad y ciudad. Se pueden corregir a mano si hace falta.
+
+**Evidencias desde el móvil:** foto de registro (cuando hay incidencia), firma de quien recibe y datos de la persona que recibe.
 
 ## Requisitos
 
-1. [Flutter SDK](https://docs.flutter.dev/get-started/install) (3.16+)
-2. Extensiones **Dart** y **Flutter** en Cursor/VS Code
-3. Para **móvil Android**: Android Studio + SDK (`flutter doctor` debe marcar Android en verde)
-4. Para **probar en Windows**: Visual Studio con workload *Desktop development with C++* y **Modo desarrollador** activado (Configuración → Privacidad y seguridad → Para desarrolladores)
+1. Node.js 18+
+2. PostgreSQL
+3. Flutter SDK 3.16+ para la app móvil
 
-## Instalación y ejecución
+## Arranque local
 
-Abre una terminal en la carpeta del proyecto (PowerShell o la terminal integrada de Cursor) y ejecuta:
+```bash
+cd server
+cp .env.example .env
+# Editar DATABASE_URL y PORT
+npm install
+npm start
+```
 
-```powershell
-cd albaran_paquetes
+La oficina queda en la misma URL de la API, por ejemplo `http://127.0.0.1:3847`.
+
+Usuarios de prueba:
+
+- Administrador: `ADM001` / `admin`
+- Mensajero: `MSG001` / `1234`
+
+App móvil:
+
+```bash
 flutter pub get
-flutter run
+flutter run --dart-define=API_URL=http://10.0.2.2:3847
 ```
 
-Dispositivos detectados en tu PC (ejemplo):
+Para probar la app móvil en el navegador, en el mismo origen que la oficina:
 
-| Plataforma | Comando |
-|------------|---------|
-| Windows | `flutter run -d windows` (requiere Visual Studio + Modo desarrollador) |
-| Chrome | `flutter run -d chrome` (la BD SQLite no funciona en web) |
-| Android | `flutter run` con emulador o teléfono USB |
-
-El script `setup.ps1` genera las carpetas `android/` e `ios/`, descarga dependencias y ejecuta `flutter doctor`.
-
-Si acabas de instalar Flutter y Cursor no reconoce el comando, **cierra y vuelve a abrir Cursor** para que cargue el PATH actualizado.
-
-### Depuración en Cursor
-
-1. Extensión **Dart** y **Flutter** instaladas.
-2. Conecta un emulador Android o un teléfono con depuración USB.
-3. Pulsa **F5** o ejecuta la configuración `albaran_paquetes` en `.vscode/launch.json`.
-
-### Si `flutter` no se encuentra
-
-Añade al PATH de Windows la carpeta `bin` del SDK (ej. `C:\flutter\bin`), o define:
-
-```powershell
-$env:FLUTTER_HOME = "C:\flutter"
-$env:Path += ";$env:FLUTTER_HOME\bin"
+```bash
+flutter build web --base-href /movil/ --dart-define=API_URL=
 ```
 
-## Estructura del proyecto
+Con la API en marcha, la app queda en `http://127.0.0.1:3847/movil/`.
 
-```
-lib/
-├── main.dart
-├── models/          # Albaran, enums
-├── database/        # SQLite (sqflite)
-├── repositories/    # CRUD y secuencia de albaranes
-├── services/        # Reporte para facturación
-└── screens/         # UI Material 3
-```
+En un teléfono físico use la IP del ordenador o la URL de Render.
 
-## Base de datos (facturación)
+## Flujo de trabajo
 
-Archivo: `albaran_paquetes.db` (SQLite en el dispositivo).
+1. En oficina, entre como administrador y cree la entrega o importe un Excel (hay plantilla descargable).
+2. Si hace falta, cree el mensajero en **Mensajeros**.
+3. Asigne el servicio al mensajero al crear la entrega o desde el detalle del albarán.
+4. Abra el albarán e imprima la etiqueta térmica en papel gap de 100 × 150 mm. La etiqueta lleva el logo, el QR de la web, remitente, destinatario, servicio, peso, bultos, código postal y código de barras.
+5. Pegue la etiqueta al paquete.
+6. En la app móvil, el mensajero entra con su usuario. El inicio muestra **Mis servicios** y **Escanear albarán**; también puede introducir el número. Un servicio sin asignar, o asignado a otro mensajero, no se abre.
+7. En el detalle, la dirección y el teléfono del destinatario aparecen arriba, con **Llamar** y **Mapa**. Remitente y paquete quedan plegados. Las acciones de visita, incidencia y entrega quedan fijas abajo. Si hay incidencia, tome la foto de registro y guarde la incidencia. Si entrega, indique quién recibe, firme y confirme la entrega.
+8. En oficina, abra el mismo albarán para ver las evidencias.
 
-### Tabla `albaranes`
+## Excel
 
-| Columna | Tipo | Notas |
-|---------|------|--------|
-| id | INTEGER | PK autoincrement |
-| numero_albaran | TEXT | UNIQUE |
-| numero_cliente | TEXT | Índice para reportes |
-| numero_referencia | TEXT | |
-| numero_bultos | INTEGER | |
-| tipo_operacion | TEXT | `recepcion`, `entrega` |
-| tipo_servicio | TEXT | `express12`, `normal24`, `estandar` |
-| tipo_paquete | TEXT | `local`, `nacional`, `internacional` |
-| fecha_creacion | TEXT | ISO 8601 |
-| facturado | INTEGER | 0 = pendiente cobro, 1 = facturado |
+La plantilla incluye estas columnas:
 
-### Consulta ejemplo (app de facturación)
+`remitente_nombre`, `remitente_direccion`, `remitente_codigo_postal`, `remitente_localidad`, `remitente_ciudad`, `remitente_telefono`, `remitente_correo`, `destinatario_nombre`, `destinatario_direccion`, `destinatario_codigo_postal`, `destinatario_localidad`, `destinatario_ciudad`, `destinatario_telefono`, `destinatario_correo`, `numero_bultos`, `numero_referencia`, `tipo_servicio`, `tipo_paquete`, `incidencia`, `numero_visitas`, `peso`.
 
-```sql
-SELECT *
-FROM albaranes
-WHERE numero_cliente = 'CLI-001'
-  AND facturado = 0
-ORDER BY fecha_creacion ASC;
-```
+También se aceptan alias habituales como `cp`, `telefono` o `email` para el destinatario.
 
-En Dart (ya incluido):
+## Despliegue
 
-```dart
-final service = ReporteFacturacionService();
-final resumen = await service.resumenPendientePorCliente('CLI-001');
-// resumen.totalBultos, resumen.albaranes → imprimir PDF / ticket
-```
+Guía de Render: [docs/RENDER_DEPLOY.md](docs/RENDER_DEPLOY.md)
 
-Después del cobro:
+La API aplica el esquema al arrancar, incluidos los campos nuevos de remitente, destinatario, visitas, incidencias y evidencias.
 
-```dart
-await service.marcarFacturados([1, 2, 3]); // ids de albaranes
-```
+## Endpoints principales
 
-La app muestra la **ruta del archivo .db** en inicio → “Ruta de base de datos” (útil para copiar/exportar en fases posteriores).
-
-## Próximos pasos sugeridos
-
-1. **App de facturación** (segundo proyecto Flutter o escritorio) que lea la misma BD o API REST.
-2. **Tarifas** por `tipo_servicio` + `tipo_paquete` para calcular importe en el reporte.
-3. **Exportación** CSV/PDF y sincronización en la nube (Firebase, Supabase).
-4. **Escaneo** de código de barras para referencia y cliente.
-5. **Impresión térmica** Bluetooth desde la app de facturación.
+| Método | Ruta | Uso |
+|--------|------|-----|
+| POST | `/api/auth/login` | Acceso de oficina y móvil |
+| GET | `/api/albaranes` | Listado y búsqueda. El mensajero solo ve los servicios asignados |
+| POST | `/api/albaranes` | Alta de entrega |
+| PATCH | `/api/albaranes/:id/asignar` | El administrador asigna el servicio a un mensajero |
+| GET | `/api/usuarios` | Listado de usuarios (administrador) |
+| POST | `/api/usuarios` | Alta de mensajero (administrador) |
+| POST | `/api/albaranes/importar` | Carga Excel |
+| GET | `/api/albaranes/plantilla-excel` | Plantilla `.xlsx` |
+| GET | `/api/albaranes/numero/:numero` | Consulta al escanear |
+| GET | `/api/albaranes/:id/etiqueta` | Etiqueta térmica |
+| POST | `/api/albaranes/:id/visita` | Sumar visita |
+| POST | `/api/albaranes/:id/evidencias` | Subir foto, firma o documento |
+| GET | `/api/albaranes/pendientes/:numeroCliente` | Facturación |
+| PATCH | `/api/albaranes/facturar` | Marcar facturados |
 
 ## Licencia
 

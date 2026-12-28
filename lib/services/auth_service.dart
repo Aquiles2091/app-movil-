@@ -5,12 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/usuario.dart';
 import '../repositories/usuario_repository.dart';
+import 'api_client.dart';
 
 class AuthService extends ChangeNotifier {
   AuthService({UsuarioRepository? usuarioRepository})
       : _usuarioRepository = usuarioRepository ?? UsuarioRepository();
 
   static const _keyUsuarioJson = 'session_usuario_json';
+  static const _keyToken = 'session_token';
 
   final UsuarioRepository _usuarioRepository;
 
@@ -24,6 +26,7 @@ class AuthService extends ChangeNotifier {
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
     final json = prefs.getString(_keyUsuarioJson);
+    ApiClient.token = prefs.getString(_keyToken);
     if (json != null) {
       _usuarioActual = Usuario.fromMap(
         Map<String, dynamic>.from(jsonDecode(json) as Map),
@@ -46,14 +49,19 @@ class AuthService extends ChangeNotifier {
       _keyUsuarioJson,
       jsonEncode(usuario.toSessionMap()),
     );
+    if (ApiClient.token != null) {
+      await prefs.setString(_keyToken, ApiClient.token!);
+    }
     notifyListeners();
     return true;
   }
 
   Future<void> logout() async {
     _usuarioActual = null;
+    ApiClient.token = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyUsuarioJson);
+    await prefs.remove(_keyToken);
     notifyListeners();
   }
 }

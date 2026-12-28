@@ -36,6 +36,14 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo iniciar sesión: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _iniciandoSesion = false);
     }
@@ -54,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
               child: Form(
@@ -62,14 +70,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.local_shipping,
-                      size: 72,
-                      color: Theme.of(context).colorScheme.primary,
+                    Image.asset(
+                      'assets/logo_pulido_express.png',
+                      height: 132,
+                      fit: BoxFit.contain,
+                      semanticLabel: 'Pulido Express',
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Albarán de paquetes',
+                      'Pulido Express Logistica SL',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),

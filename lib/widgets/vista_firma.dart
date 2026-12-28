@@ -17,7 +17,8 @@ class VistaFirma extends StatelessWidget {
   static Uint8List? decodificar(String? base64) {
     if (base64 == null || base64.isEmpty) return null;
     try {
-      return base64Decode(base64);
+      final limpio = base64.contains(',') ? base64.split(',').last : base64;
+      return base64Decode(limpio);
     } catch (_) {
       return null;
     }

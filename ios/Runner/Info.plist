@@ -66,7 +66,22 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>La ubicación se usa para el seguimiento del reparto mientras la app está abierta.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>La ubicación se usa para seguir el reparto aunque la pantalla esté bloqueada.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>La cámara se usa para escanear códigos de barras y QR de los paquetes.</string>
+	<string>La cámara se usa para escanear el albarán y fotografiar el portal, la dirección y el documento de identidad.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Se usa la galería para adjuntar fotos de evidencia de la visita.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>https</string>
+	</array>
 </dict>
 </plist>

@@ -1,15 +1,18 @@
 # Despliegue en Render (PostgreSQL + API)
 
-Los albaranes y usuarios se guardan en **PostgreSQL** en Render. La app móvil y la futura **app de facturación** usan la misma API REST.
+Los albaranes y usuarios se guardan en **PostgreSQL** en Render. La app de oficina, la app móvil y la **app de facturación** usan la misma API REST.
 
 ## Arquitectura
 
 ```
-App Flutter (mensajeros)  ──HTTP──►  API Node (Render Web Service)
+Oficina (navegador)       ──HTTP──►  API Node (Render Web Service)
+App Flutter (mensajeros)  ──HTTP──►         │
 App Facturación           ──HTTP──►         │
                                             ▼
                                     PostgreSQL (Render)
 ```
+
+Al abrir la URL de la API en el navegador se carga la oficina de albaranes.
 
 ## 1. Crear base de datos en Render
 
